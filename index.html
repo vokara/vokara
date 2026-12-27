@@ -659,24 +659,44 @@ footer{border-top:1px solid var(--line);padding:44px 0 36px;color:var(--faint);f
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
   });
 
-  /* ---------- daftar tunggu (lokal, tanpa backend) ---------- */
+  /* ---------- daftar tunggu (FormSubmit -> halo@vokara.web.id) ---------- */
   $("wlForm").addEventListener("submit", function(e){
     e.preventDefault();
     var email = $("wlEmail").value.trim();
     var msg = $("wlMsg");
+    var btn = e.target.querySelector("button[type=submit]");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
       msg.className = "wl-msg err";
       msg.textContent = "Alamat emailnya belum valid, cek lagi ya.";
       return;
     }
-    try {
-      var saved = JSON.parse(localStorage.getItem("vokara-waitlist") || "[]");
-      if (saved.indexOf(email) === -1) saved.push(email);
-      localStorage.setItem("vokara-waitlist", JSON.stringify(saved));
-    } catch (err) { /* localStorage tidak tersedia, abaikan */ }
-    msg.className = "wl-msg ok";
-    msg.textContent = "Siap, " + email + " masuk daftar tunggu beta Vokara. Kami kabari saat giliranmu dibuka.";
-    $("wlEmail").value = "";
+    btn.disabled = true;
+    btn.textContent = "Mengirim…";
+    msg.className = "wl-msg";
+    msg.textContent = "";
+    fetch("https://formsubmit.co/ajax/halo@vokara.web.id", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({
+        email: email,
+        _subject: "Daftar tunggu beta Vokara",
+        _template: "table",
+        sumber: "vokara.web.id"
+      })
+    }).then(function(res){
+      if (!res.ok) throw new Error("gagal");
+      return res.json();
+    }).then(function(){
+      msg.className = "wl-msg ok";
+      msg.textContent = "Siap, " + email + " masuk daftar tunggu beta Vokara. Kami kabari saat giliranmu dibuka.";
+      $("wlEmail").value = "";
+    }).catch(function(){
+      msg.className = "wl-msg err";
+      msg.textContent = "Gagal terkirim, coba lagi sebentar lagi atau email ke halo@vokara.web.id.";
+    }).finally(function(){
+      btn.disabled = false;
+      btn.textContent = "Daftar tunggu";
+    });
   });
 
   $("year").textContent = new Date().getFullYear();
